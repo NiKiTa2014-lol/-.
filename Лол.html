@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>ОчЕрЕдНоЙ КлЯцКеР | Стабильная версия 9.2</title>
+    <style>
+        * {
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+            box-sizing: border-box;
+        }
+        body {
+            background: radial-gradient(circle at 20% 30%, #010501, #000100);
+            min-height: 100vh;
+            margin: 0;
+            padding: 15px;
+            font-family: 'Segoe UI', 'Poppins', monospace;
+            transition: background 0.2s, color 0.2s;
+        }
+        body.light { background: #e0e7e0; color: #1a2a1a; }
+        body.light .game-panel, .light .stat-card, .light .upgrade-card, .light .boss-panel { background: #f0f5e8; border-color: #b0a060; color: #1a2a1a; }
+        body.golden { background: linear-gradient(145deg, #3a2a0a, #1f1a05); }
+        body.golden .game-panel, .golden .stat-card, .golden .upgrade-card, .golden .boss-panel { background: #4a3a1a; border-color: #ffd966; color: #ffeecc; }
+        .main-menu {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.96); backdrop-filter: blur(20px);
+            z-index: 2000; display: flex; justify-content: center; align-items: center; flex-direction: column;
+        }
+        .menu-card {
+            background: linear-gradient(145deg, #1f2e1c, #0e160c); border-radius: 80px;
+            padding: 40px 30px; text-align: center; width: 350px; border: 2px solid #ffdb8e;
+        }
+        .menu-card h1 { font-size: 2rem; background: linear-gradient(135deg, #ffecb3, #ffaa33); -webkit-background-clip: text; background-clip: text; color: transparent; margin-bottom: 25px; }
+        .menu-btn { width: 100%; background: #e9a23b; border: none; padding: 12px; border-radius: 60px; font-weight: bold; font-size: 1rem; margin: 8px 0; cursor: pointer; }
+        .game-container { max-width: 1600px; width: 100%; margin: 0 auto; background: rgba(0,0,0,0.4); border-radius: 70px; padding: 12px; display: none; }
+        .game-panel { background: linear-gradient(145deg, #1e2f1b, #0f180d); border-radius: 60px; padding: 20px; }
+        .grid-2col { display: flex; gap: 20px; flex-wrap: wrap; margin-bottom: 20px; }
+        .col { flex: 1; min-width: 280px; }
+        .stat-card, .boss-panel, .pvp-panel, .clan-panel, .worldboss-panel, .achievements-panel {
+            background: #0d170ae0; border-radius: 50px; padding: 15px; border: 1px solid #f3cf7a; margin-bottom: 15px;
+        }
+        .stat-value { font-size: 1.8rem; font-weight: bold; color: #ffeaac; text-shadow: 0 0 5px #ffa733; }
+        .click-btn {
+            width: 200px; height: 200px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ffdd99, #e6951e);
+            font-size: 2.5rem; font-weight: bold; cursor: pointer; box-shadow: 0 20px 0 #7b4518; transition: 0.04s linear; border: none;
+        }
+        .click-btn:active { transform: translateY(6px); box-shadow: 0 12px 0 #7b4518; }
+        .pvp-foe, .clan-member, .worldboss-info, .achievement-item {
+            background: #2a3824; border-radius: 40px; padding: 8px 12px; margin: 5px 0; display: flex; justify-content: space-between;
+        }
+        button { background: #f5b642; border: none; border-radius: 40px; padding: 6px 15px; font-weight: bold; cursor: pointer; font-family: monospace; }
+        .tab-btn { background: #2c3b28; padding: 8px 20px; border-radius: 40px; color: #fce3a4; }
+        .tab-btn.active { background: #e4a22d; color: #1e1a0a; box-shadow: 0 0 8px gold; }
+        .upgrades-grid { max-height: 400px; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(280px,1fr)); gap: 10px; }
+        footer { text-align: center; margin-top: 20px; font-size: 0.7rem; color: #ab9c6b; }
+        @media (max-width: 800px) { .grid-2col { flex-direction: column; } .click-btn { width: 150px; height: 150px; font-size: 1.8rem; } }
+    </style>
+</head>
+<body>
+
+<div id="mainMenu" class="main-menu">
+    <div class="menu-card">
+        <h1>✨ КлЯцКеР 9.2 ✨<br>Стабильная версия</h1>
+        <button class="menu-btn" id="newGameBtn">🆕 Новая игра</button>
+        <button class="menu-btn" id="loadGameBtn">💾 Загрузить</button>
+        <button class="menu-btn" id="menuSettingsBtn">🎛️ Настройки</button>
+        <div id="menuSettingsPanel" class="settings-panel" style="display: none; margin-top: 15px;">
+            <div><button id="toggleMusicBtn">🎵 Музыка: Вкл</button></div>
+            <div><button id="toggleSoundBtn">🔊 Звуки: Вкл</button></div>
+            <select id="themeSelect" style="background:#e9a23b; border-radius:40px; padding:5px; margin-top:10px;">
+                <option value="dark">Тёмная</option><option value="light">Светлая</option><option value="golden">Золотая</option>
+            </select>
+        </div>
+        <div style="margin-top:20px; font-size:0.7rem;">v9.2 | Исправлен баг новой игры | Полный сброс без перезагрузки</div>
+    </div>
+</div>
+
+<div id="gameContainer" class="game-container">
+    <div class="game-panel">
+        <div style="display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 15px;">
+            <div class="stat-card"><div class="stat-label">🔨 Кляцки</div><div class="stat-value" id="points">0</div></div>
+            <div class="stat-card"><div class="stat-label">💪 Сила клика</div><div class="stat-value" id="clickPower">1</div></div>
+            <div class="stat-card"><div class="stat-label">🤖 Авто/сек</div><div class="stat-value" id="autoPower">0</div></div>
+            <div class="stat-card"><div class="stat-label">⭐ Престиж</div><div class="stat-value" id="prestigeLvl">0</div></div>
+            <div class="stat-card"><div class="stat-label">🌌 Галактика</div><div class="stat-value" id="galaxyLvl">0</div></div>
+        </div>
+
+        <div style="display: flex; gap: 20px; flex-wrap: wrap; margin-bottom: 20px;">
+            <div style="flex:1; text-align: center;"><button class="click-btn" id="clickButton">🌀 КЛЯЦ!</button></div>
+            <div class="boss-panel" style="flex:1;">
+                <div class="boss-name">⚔️ РЕЙД-БОСС: <span id="bossName">Первый страж</span></div>
+                <div class="boss-hp">❤️ HP: <span id="bossHp">0</span> / <span id="bossMaxHp">0</span></div>
+                <div style="background:#5a2e12; border-radius:20px; height:12px;"><div id="bossHpBar" style="background:#e6892a; width:0%; height:12px; border-radius:20px;"></div></div>
+                <div>🏆 Награда: +<span id="bossRewardVal">0</span> кляцков + <span id="bossRewardItem">0</span> эссенций</div>
+            </div>
+        </div>
+
+        <div class="grid-2col">
+            <div class="col">
+                <div class="pvp-panel"><b>⚔️ PVP-АРЕНА (рейтинг)</b><div id="pvpPanel"></div><div>🏅 Ваш рейтинг: <span id="pvpRank">0</span></div></div>
+                <div class="clan-panel"><b>👥 КЛАН (гильдия)</b><div id="clanPanel"></div><button id="upgradeClanBtn">💰 Улучшить клан (100K)</button></div>
+            </div>
+            <div class="col">
+                <div class="worldboss-panel"><b>🌍 МИРОВОЙ БОСС (событие)</b><div id="worldbossPanel"></div></div>
+                <div class="achievements-panel"><b>🏆 ДОСТИЖЕНИЯ</b><div id="achievementsPanel"></div></div>
+            </div>
+        </div>
+
+        <div class="tabs" id="tabsContainer"></div>
+        <div class="upgrades-grid" id="upgradesContainer"></div>
+        <footer>⚡ PVP | Кланы | Мировые боссы | Достижения | 300+ улучшений | Полный сброс без багов ⚡</footer>
+    </div>
+</div>
+
+<script>
+    // ************ ЗВУК ************
+    let musicEnabled = true, sfxEnabled = true;
+    let audioCtx = null, musicInterval = null;
+    function initAudio() { if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)(); }
+    function playSfx(type) {
+        if (!sfxEnabled || !audioCtx) return;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain); gain.connect(audioCtx.destination);
+        gain.gain.value = 0.1;
+        if (type === 'click') { osc.frequency.value = 880; gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.15); }
+        if (type === 'upgrade') { osc.frequency.value = 1318.52; gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.2); }
+        if (type === 'boss') { osc.frequency.value = 220; gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.5); }
+        if (type === 'achievement') { osc.frequency.value = 1760; gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.3); }
+        if (type === 'pvp') { osc.frequency.value = 1046.5; gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.2); }
+        osc.start(); osc.stop(audioCtx.currentTime + 0.3);
+    }
+    function startMusic() {
+        if (!musicEnabled || !audioCtx) return;
+        if (musicInterval) clearInterval(musicInterval);
+        let notes = [523.25, 587.33, 659.25, 523.25];
+        let idx = 0;
+        function playNote() {
+            if (!musicEnabled || !audioCtx) return;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain); gain.connect(audioCtx.destination);
+            osc.frequency.value = notes[idx % notes.length];
+            gain.gain.value = 0.04;
+            osc.start(); gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.3);
+            osc.stop(audioCtx.currentTime + 0.3);
+            idx++;
+        }
+        playNote();
+        musicInterval = setInterval(() => playNote(), 600);
+    }
+    function stopMusic() { if (musicInterval) { clearInterval(musicInterval); musicInterval = null; } }
+
+    // ************ ОСНОВНЫЕ ПЕРЕМЕННЫЕ ************
+    let points = 0, totalClicks = 0, prestigeLevel = 0, galaxyLevel = 0, totalUpgrades = 0;
+    let bossHp = 0, bossMaxHp = 100, bossKillCount = 0, essence = 0;
+    let combo = 0, maxCombo = 0, lastClickTime = 0;
+    let autoInterval = null, worldBossInterval = null;
+    let pvpRating = 0;
+    let clanLevel = 0;
+    let clanBonus = 1;
+    let worldBossHp = 0, worldBossMax = 1000, worldBossActive = true;
+    let lastSaveTime = Date.now();
+
+    // ************ PVP ************
+    let pvpFoes = [
+        { name: "Воин Василий", power: 500, reward: 1000, rating: 10 },
+        { name: "Маг Елена", power: 2000, reward: 5000, rating: 30 },
+        { name: "Тень", power: 8000, reward: 20000, rating: 80 },
+        { name: "Легенда", power: 30000, reward: 100000, rating: 200 },
+        { name: "Абсолют", power: 100000, reward: 500000, rating: 500 }
+    ];
+    let pvpCooldown = 0;
+    let pvpCooldownInterval = null;
+
+    // ************ ДОСТИЖЕНИЯ ************
+    let achievements = [
+        { id: "click100", name: "Новичок", desc: "100 кликов", need: () => totalClicks >= 100, reward: 5000, done: false },
+        { id: "click1k", name: "Трудяга", desc: "1000 кликов", need: () => totalClicks >= 1000, reward: 20000, done: false },
+        { id: "boss5", name: "Охотник", desc: "5 боссов", need: () => bossKillCount >= 5, reward: 50000, done: false },
+        { id: "prestige1", name: "Перерождение", desc: "1 престиж", need: () => prestigeLevel >= 1, reward: 100000, done: false },
+        { id: "galaxy1", name: "Путешественник", desc: "1 галактика", need: () => galaxyLevel >= 1, reward: 500000, done: false },
+        { id: "pvp10", name: "Боец", desc: "10 побед в PVP", need: () => pvpRating >= 100, reward: 100000, done: false },
+        { id: "clan5", name: "Лидер", desc: "уровень клана 5", need: () => clanLevel >= 5, reward: 200000, done: false },
+        { id: "worldboss1", name: "Спаситель", desc: "убить мирового босса", need: () => !worldBossActive && worldBossMax > 0, reward: 500000, done: false }
+    ];
+
+    // ************ ГЕНЕРАЦИЯ 300+ УЛУЧШЕНИЙ ************
+    let upgrades = [];
+    for (let i=0; i<50; i++) upgrades.push({ id: `pow${i}`, name: `💪 Сила +${i+1}`, desc: `+${i+1} силы клика`, base: 20*(i+1), mult: 1.5 + i*0.006, level:0, cat:0, effect:()=>updateStats() });
+    for (let i=0; i<50; i++) upgrades.push({ id: `auto${i}`, name: `🤖 Авто-бот +${i+1}`, desc: `+${i+1} авто/сек`, base: 50*(i+1), mult: 1.6 + i*0.006, level:0, cat:1, effect:()=>restartAuto() });
+    for (let i=0; i<50; i++) upgrades.push({ id: `crit${i}`, name: `⚡ Крит +${i+2}%`, desc: `+${i+2}% крит шанс`, base: 100*(i+1), mult: 1.7 + i*0.006, level:0, cat:2, effect:()=>updateStats() });
+    for (let i=0; i<50; i++) upgrades.push({ id: `prestige${i}`, name: `⭐ Престиж сила ${i+1}`, desc: `+${i+1}% к бонусу`, base: 500*(i+1), mult: 2.0, level:0, cat:3, effect:()=>updateStats() });
+    for (let i=0; i<50; i++) upgrades.push({ id: `galaxy${i}`, name: `🌌 Галактик ${i+1}`, desc: `+${i+1}% к галактике`, base: 2000*(i+1), mult: 2.5, level:0, cat:4, effect:()=>updateStats() });
+    for (let i=0; i<50; i++) upgrades.push({ id: `special${i}`, name: `✨ Спец ${i+1}`, desc: `+${i+1}% ко всему`, base: 10000*(i+1), mult: 3.0, level:0, cat:5, effect:()=>updateStats() });
+    const upgradeCategories = ["⚙️ Базовые", "🤖 Авто", "💥 Криты", "🌟 Престиж", "🌌 Галактика", "✨ Специальные"];
+
+    // ************ ПЕРЕСЧЕТ СТАТОВ ************
+    let clickPower = 1, autoPerSec = 0;
+    function updateStats() {
+        let baseClick = 0; for(let i=0;i<50;i++) baseClick += upgrades[i].level;
+        baseClick = Math.max(1, baseClick);
+        let prestigeBonus = 1 + prestigeLevel * 0.01;
+        let galaxyBonus = 1 + galaxyLevel * 0.1;
+        clanBonus = 1 + clanLevel * 0.1;
+        let totalMult = prestigeBonus * galaxyBonus * clanBonus;
+        clickPower = Math.floor(baseClick * totalMult);
+        document.getElementById('clickPower').innerText = clickPower;
+        let autoBase = 0; for(let i=50;i<100;i++) autoBase += upgrades[i].level;
+        autoPerSec = Math.floor(autoBase * totalMult);
+        document.getElementById('autoPower').innerText = autoPerSec;
+        restartAuto();
+        saveGame();
+    }
+
+    // ************ РЕЙД-БОСС ************
+    function getBossMaxHp() { return Math.floor(500 + bossKillCount * 300); }
+    function getBossReward() { return Math.floor(1000 + bossKillCount * 800); }
+    function getBossEssence() { return Math.floor(5 + bossKillCount * 2); }
+    function spawnBoss() {
+        bossMaxHp = getBossMaxHp();
+        bossHp = bossMaxHp;
+        document.getElementById('bossName').innerText = `👾 ${["Страж леса","Горный титан","Ледяной дракон","Повелитель тьмы","Астральный феникс"][bossKillCount%5]}`;
+        document.getElementById('bossHp').innerText = bossHp;
+        document.getElementById('bossMaxHp').innerText = bossMaxHp;
+        document.getElementById('bossRewardVal').innerText = getBossReward();
+        document.getElementById('bossRewardItem').innerText = getBossEssence();
+        updateBossBar();
+    }
+    function updateBossBar() { let p = (bossHp / bossMaxHp) * 100; document.getElementById('bossHpBar').style.width = p + "%"; document.getElementById('bossHp').innerText = Math.floor(bossHp); }
+    function damageBoss(dmg) {
+        if (bossHp <= 0) return;
+        bossHp -= dmg;
+        if (bossHp <= 0) {
+            bossHp = 0;
+            let reward = getBossReward();
+            let ess = getBossEssence();
+            points += reward;
+            essence += ess;
+            bossKillCount++;
+            playSfx('boss');
+            updateUI();
+            spawnBoss();
+            showToast(`🏆 Рейд-босс повержен! +${reward} кляцков, +${ess} эссенций`, 2000);
+        }
+        updateBossBar();
+        saveGame();
+    }
+
+    // ************ PVP ************
+    function pvpFight(index) {
+        if (pvpCooldown > 0) { showToast(`Подождите ${pvpCooldown} сек перед новой битвой`, 1000); return; }
+        let foe = pvpFoes[index];
+        let playerPower = clickPower * (1 + prestigeLevel * 0.1);
+        if (playerPower >= foe.power) {
+            points += foe.reward;
+            pvpRating += foe.rating;
+            playSfx('pvp');
+            showToast(`Победа над ${foe.name}! +${foe.reward} кляцков, +${foe.rating} рейтинга`, 1500);
+            pvpCooldown = 10;
+            updateUI();
+            saveGame();
+            checkAchievements();
+        } else {
+            showToast(`Поражение! Нужно ${foe.power} силы, у вас ${Math.floor(playerPower)}`, 1000);
+        }
+        renderPvp();
+    }
+    function renderPvp() {
+        let html = '';
+        for (let i=0; i<pvpFoes.length; i++) {
+            let f = pvpFoes[i];
+            html += `<div class="pvp-foe"><span>${f.name} (сила ${f.power})<br>+${f.reward} кл. +${f.rating} рейт.</span><button onclick="window.pvpFight(${i})">Сразиться</button></div>`;
+        }
+        document.getElementById('pvpPanel').innerHTML = html;
+        document.getElementById('pvpRank').innerText = pvpRating;
+        if (pvpCooldown > 0 && !pvpCooldownInterval) {
+            pvpCooldownInterval = setInterval(() => {
+                if (pvpCooldown > 0) pvpCooldown--;
+                else { clearInterval(pvpCooldownInterval); pvpCooldownInterval = null; }
+                renderPvp();
+            }, 1000);
+        }
+    }
+
+    // ************ КЛАН ************
+    function upgradeClan() {
+        let cost = 100000 * (clanLevel + 1);
+        if (points >= cost) {
+            points -= cost;
+            clanLevel++;
+            updateStats();
+            updateUI();
+            showToast(`Клан улучшен до уровня ${clanLevel}! Бонус x${(1+clanLevel*0.1).toFixed(1)}`, 1500);
+            saveGame();
+            checkAchievements();
+        } else alert(`Не хватает кляцков (нужно ${cost})`);
+        renderClan();
+    }
+    function renderClan() {
+        document.getElementById('clanPanel').innerHTML = `<div class="clan-member">Уровень клана: ${clanLevel} (бонус x${(1+clanLevel*0.1).toFixed(1)})<br>Следующее улучшение: ${100000 * (clanLevel+1)} кляцков</div>`;
+    }
+
+    // ************ МИРОВОЙ БОСС ************
+    function initWorldBoss() {
+        if (worldBossInterval) clearInterval(worldBossInterval);
+        worldBossActive = true;
+        worldBossMax = 10000 * (Math.floor(Date.now() / 86400000) % 5 + 1);
+        worldBossHp = worldBossMax;
+        updateWorldBossUI();
+        worldBossInterval = setInterval(() => {
+            if (worldBossActive && worldBossHp > 0) {
+                let dmg = Math.max(1, Math.floor(autoPerSec / 5));
+                worldBossHp = Math.max(0, worldBossHp - dmg);
+                updateWorldBossUI();
+                if (worldBossHp <= 0) {
+                    worldBossActive = false;
+                    points += 1000000;
+                    showToast(`🌍 Мировой босс повержен! Все получают 1,000,000 кляцков!`, 3000);
+                    playSfx('boss');
+                    updateUI();
+                    saveGame();
+                    checkAchievements();
+                    setTimeout(() => {
+                        if (document.getElementById('gameContainer').style.display === 'block') {
+                            worldBossActive = true;
+                            initWorldBoss();
+                        }
+                    }, 3600000);
+                }
+            }
+        }, 5000);
+    }
+    function updateWorldBossUI() {
+        let percent = worldBossActive ? (worldBossHp / worldBossMax) * 100 : 0;
+        document.getElementById('worldbossPanel').innerHTML = `<div class="worldboss-info">❤️ HP: ${Math.max(0, Math.floor(worldBossHp))} / ${worldBossMax}<div style="background:#5a2e12; border-radius:20px; height:8px;"><div style="background:#e6892a; width:${percent}%; height:8px; border-radius:20px;"></div></div><span>Награда за убийство: 1,000,000 кляцков</span></div>`;
+    }
+
+    // ************ КЛИК ************
+    function handleClick() {
+        let now = Date.now();
+        if (now - lastClickTime < 800) combo++; else combo = 1;
+        lastClickTime = now;
+        if (combo > maxCombo) maxCombo = combo;
+        let dmg = clickPower;
+        let critChance = upgrades[100]?.level * 2 || 0;
+        critChance = Math.min(critChance, 80);
+        if (Math.random() * 100 < critChance) dmg *= 2.5;
+        damageBoss(dmg);
+        points += dmg;
+        totalClicks++;
+        updateUI();
+        playSfx('click');
+        if (navigator.vibrate) navigator.vibrate(20);
+        saveGame();
+        checkAchievements();
+    }
+
+    function updateUI() {
+        document.getElementById('points').innerText = Math.floor(points);
+        document.getElementById('prestigeLvl').innerText = prestigeLevel;
+        document.getElementById('galaxyLvl').innerText = galaxyLevel;
+        document.getElementById('clickPower').innerText = clickPower;
+        document.getElementById('autoPower').innerText = autoPerSec;
+        renderUpgrades();
+        renderPvp();
+        renderClan();
+        renderAchievements();
+        updateWorldBossUI();
+    }
+
+    function restartAuto() {
+        if (autoInterval) clearInterval(autoInterval);
+        if (autoPerSec > 0) {
+            autoInterval = setInterval(() => {
+                if (document.getElementById('gameContainer').style.display === 'block') {
+                    points += autoPerSec;
+                    updateUI();
+                    saveGame();
+                }
+            }, 1000);
+        }
+    }
+
+    // ************ ПРЕСТИЖ И ГАЛАКТИКА ************
+    function doPrestige() {
+        if (points < 1000000 && prestigeLevel === 0) { alert("Нужно 1 млн кляцков"); return; }
+        if (confirm(`Престиж! Уровень ${prestigeLevel} → ${prestigeLevel+1}\nСбросятся кляцки, улучшения, эссенции, но останутся PVP-рейтинг, клан, достижения.`)) {
+            prestigeLevel++;
+            points = 0; totalClicks = 0; totalUpgrades = 0; bossKillCount = 0; combo = 0; maxCombo = 0; essence = 0;
+            for (let up of upgrades) up.level = 0;
+            updateStats(); restartAuto(); updateUI(); saveGame();
+            showToast(`⭐ Престиж ${prestigeLevel}!`, 1500);
+            checkAchievements();
+        }
+    }
+    function doGalaxy() {
+        if (prestigeLevel < 3) { alert("Нужно 3 престижа"); return; }
+        if (points < 50000000) { alert("Нужно 50 млн кляцков"); return; }
+        if (confirm(`Галактика! Уровень ${galaxyLevel} → ${galaxyLevel+1}\nСбросится престиж, но останутся PVP-рейтинг, клан, достижения.`)) {
+            galaxyLevel++;
+            prestigeLevel = 0;
+            points = 0; totalClicks = 0; totalUpgrades = 0; bossKillCount = 0; combo = 0; maxCombo = 0; essence = 0;
+            for (let up of upgrades) up.level = 0;
+            updateStats(); restartAuto(); updateUI(); saveGame();
+            showToast(`🌌 Галактика ${galaxyLevel}!`, 2000);
+            checkAchievements();
+        }
+    }
+
+    // ************ ДОСТИЖЕНИЯ ************
+    function checkAchievements() {
+        let updated = false;
+        for (let a of achievements) {
+            if (!a.done && a.need()) {
+                a.done = true;
+                points += a.reward;
+                playSfx('achievement');
+                showToast(`🏆 Достижение: ${a.name} +${a.reward} кляцков`, 2000);
+                updated = true;
+            }
+        }
+        if (updated) { updateUI(); saveGame(); }
+        renderAchievements();
+    }
+    function renderAchievements() {
+        let html = '';
+        for (let a of achievements) {
+            html += `<div class="achievement-item"><span>${a.name} (${a.done ? '✅' : '❌'})<br><span style="font-size:0.7rem">${a.desc}</span></span><span>+${a.reward}</span></div>`;
+        }
+        document.getElementById('achievementsPanel').innerHTML = html;
+    }
+
+    // ************ УЛУЧШЕНИЯ ************
+    let activeTab = 0;
+    function renderUpgrades() {
+        let container = document.getElementById('upgradesContainer');
+        let filtered = upgrades.filter(u => u.cat === activeTab);
+        container.innerHTML = '';
+        for (let up of filtered) {
+            let price = Math.floor(up.base * Math.pow(up.mult, up.level));
+            let btn = document.createElement('button');
+            btn.innerText = `💰 ${price}`;
+            btn.disabled = points < price;
+            btn.onclick = () => buyUpgrade(up.id);
+            let div = document.createElement('div');
+            div.className = 'upgrade-card';
+            div.innerHTML = `<div class="upgrade-text"><b>${up.name}</b> ур.${up.level}<br><span style="font-size:0.7rem">${up.desc}</span></div>`;
+            div.appendChild(btn);
+            container.appendChild(div);
+        }
+    }
+    function buyUpgrade(id) {
+        let up = upgrades.find(u => u.id === id);
+        let price = Math.floor(up.base * Math.pow(up.mult, up.level));
+        if (points >= price) {
+            points -= price;
+            up.level++;
+            totalUpgrades++;
+            up.effect();
+            playSfx('upgrade');
+            updateUI();
+            saveGame();
+        }
+    }
+    function renderTabs() {
+        let tabsDiv = document.getElementById('tabsContainer');
+        tabsDiv.innerHTML = '';
+        upgradeCategories.forEach((cat, idx) => {
+            let btn = document.createElement('button');
+            btn.innerText = cat;
+            btn.className = 'tab-btn' + (idx === activeTab ? ' active' : '');
+            btn.onclick = () => { activeTab = idx; renderUpgrades(); renderTabs(); };
+            tabsDiv.appendChild(btn);
+        });
+    }
+
+    // ************ СОХРАНЕНИЕ / ЗАГРУЗКА / НОВАЯ ИГРА ************
+    function saveGame() {
+        let save = {
+            points, totalClicks, prestigeLevel, galaxyLevel, bossKillCount, combo, maxCombo, totalUpgrades, essence,
+            pvpRating, clanLevel, achievements: achievements.map(a=>a.done), upgrades: upgrades.map(u=>u.level),
+            lastSaveTime: Date.now()
+        };
+        localStorage.setItem('clickerFinal9_2', JSON.stringify(save));
+    }
+    function loadGameData() {
+        let raw = localStorage.getItem('clickerFinal9_2');
+        if (!raw) return false;
+        try {
+            let data = JSON.parse(raw);
+            points = data.points ?? 0; totalClicks = data.totalClicks ?? 0; prestigeLevel = data.prestigeLevel ?? 0;
+            galaxyLevel = data.galaxyLevel ?? 0; bossKillCount = data.bossKillCount ?? 0; combo = data.combo ?? 0;
+            maxCombo = data.maxCombo ?? 0; totalUpgrades = data.totalUpgrades ?? 0; essence = data.essence ?? 0;
+            pvpRating = data.pvpRating ?? 0; clanLevel = data.clanLevel ?? 0;
+            if (data.upgrades) for (let i=0;i<data.upgrades.length;i++) upgrades[i].level = data.upgrades[i];
+            if (data.achievements) for (let i=0;i<data.achievements.length;i++) achievements[i].done = data.achievements[i];
+            updateStats(); spawnBoss(); updateUI(); checkAchievements(); return true;
+        } catch(e) { return false; }
+    }
+    function fullReset() {
+        // Останавливаем все интервалы
+        if (autoInterval) clearInterval(autoInterval);
+        if (worldBossInterval) clearInterval(worldBossInterval);
+        if (pvpCooldownInterval) clearInterval(pvpCooldownInterval);
+        autoInterval = null; worldBossInterval = null; pvpCooldownInterval = null;
+        // Сбрасываем переменные
+        points = 0; totalClicks = 0; prestigeLevel = 0; galaxyLevel = 0; totalUpgrades = 0;
+        bossHp = 0; bossMaxHp = 100; bossKillCount = 0; essence = 0;
+        combo = 0; maxCombo = 0; lastClickTime = 0;
+        pvpRating = 0; clanLevel = 0;
+        pvpCooldown = 0;
+        for (let up of upgrades) up.level = 0;
+        for (let a of achievements) a.done = false;
+        // Пересоздаём игровые объекты
+        updateStats();
+        spawnBoss();
+        // Перезапускаем мирового босса
+        if (worldBossInterval) clearInterval(worldBossInterval);
+        worldBossActive = true;
+        worldBossMax = 10000;
+        worldBossHp = worldBossMax;
+        initWorldBoss();
+        updateUI();
+        saveGame();
+        showToast("Игра сброшена! Новая эра начинается.", 2000);
+    }
+    function startNewGame() {
+        if (confirm("Вы уверены? Весь прогресс будет потерян безвозвратно.")) {
+            fullReset();
+            hideMenu(); // Сразу показываем игровой экран
+        }
+    }
+
+    function showToast(msg, time) {
+        let toast = document.createElement('div');
+        toast.className = 'stat-card';
+        toast.style.position = 'fixed'; toast.style.bottom = '20px'; toast.style.left = '20px';
+        toast.style.background = '#2c2a1eee'; toast.style.zIndex = 9999; toast.innerText = msg;
+        document.body.appendChild(toast);
+        setTimeout(() => toast.remove(), time);
+    }
+
+    // ************ ТЕМЫ ************
+    function setTheme(theme) {
+        document.body.classList.remove('light', 'golden');
+        if (theme === 'light') document.body.classList.add('light');
+        if (theme === 'golden') document.body.classList.add('golden');
+        localStorage.setItem('theme', theme);
+    }
+    function applySavedTheme() { let t = localStorage.getItem('theme') || 'dark'; setTheme(t); document.getElementById('themeSelect').value = t; }
+
+    // ************ МЕНЮ И ИНИЦИАЛИЗАЦИЯ ************
+    function showMenu() { 
+        document.getElementById('mainMenu').style.display = 'flex'; 
+        document.getElementById('gameContainer').style.display = 'none'; 
+        stopMusic(); 
+    }
+    function hideMenu() { 
+        document.getElementById('mainMenu').style.display = 'none'; 
+        document.getElementById('gameContainer').style.display = 'block'; 
+        if (musicEnabled) startMusic(); 
+    }
+    function initGame() {
+        renderTabs(); renderUpgrades();
+        document.getElementById('clickButton').addEventListener('click', handleClick);
+        document.getElementById('upgradeClanBtn').addEventListener('click', upgradeClan);
+        let prestigeBtn = document.createElement('button'); prestigeBtn.innerText = '⭐ ПРЕСТИЖ'; prestigeBtn.onclick = doPrestige;
+        let galaxyBtn = document.createElement('button'); galaxyBtn.innerText = '🌌 ГАЛАКТИКА'; galaxyBtn.onclick = doGalaxy;
+        document.querySelector('.achievements-panel').appendChild(prestigeBtn);
+        document.querySelector('.achievements-panel').appendChild(galaxyBtn);
+        applySavedTheme();
+        setInterval(() => saveGame(), 10000);
+        initWorldBoss();
+        // Загружаем сохранение, если есть
+        if (localStorage.getItem('clickerFinal9_2')) loadGameData();
+        else { spawnBoss(); updateUI(); }
+    }
+    window.pvpFight = pvpFight;
+    window.buyUpgrade = buyUpgrade;
+
+    document.getElementById('newGameBtn').onclick = startNewGame;
+    document.getElementById('loadGameBtn').onclick = () => { if(loadGameData()) hideMenu(); else alert("Нет сохранения!"); };
+    document.getElementById('menuSettingsBtn').onclick = () => { let p = document.getElementById('menuSettingsPanel'); p.style.display = p.style.display === 'none' ? 'block' : 'none'; };
+    document.getElementById('toggleMusicBtn').onclick = () => { musicEnabled = !musicEnabled; document.getElementById('toggleMusicBtn').innerText = musicEnabled ? "🎵 Музыка: Вкл" : "🎵 Музыка: Выкл"; if(musicEnabled && document.getElementById('gameContainer').style.display === 'block') startMusic(); else stopMusic(); };
+    document.getElementById('toggleSoundBtn').onclick = () => { sfxEnabled = !sfxEnabled; document.getElementById('toggleSoundBtn').innerText = sfxEnabled ? "🔊 Звуки: Вкл" : "🔊 Звуки: Выкл"; };
+    document.getElementById('themeSelect').addEventListener('change', (e) => setTheme(e.target.value));
+    initGame(); 
+    showMenu(); // Показываем меню при старте
+    document.body.addEventListener('click', () => { if (!audioCtx) { initAudio(); startMusic(); } }, { once: true });
+</script>
+</body>
+</html>
